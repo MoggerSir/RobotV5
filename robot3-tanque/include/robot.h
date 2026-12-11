@@ -1,3 +1,4 @@
+// Dispositivos y acciones del robot que comparten el manejo (main.cpp) y el autónomo (autonomo.cpp).
 #pragma once
 #include "vex.h"
 

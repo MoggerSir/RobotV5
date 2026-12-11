@@ -26,6 +26,11 @@ de 0 a fondo en 0.24 s. Lados iguales avanza, distintos dobla, opuestos gira en 
 4. **Engranes del brazo** (`vueltas_motor_por_vuelta_brazo`, ahora 7): el brazo se frena solo entre abajo y
    69.5° más arriba, igual que la web. Si se frena antes o se pasa, ajusta esa relación. La pantalla del Brain
    muestra los grados del brazo.
+5. **Sensores de distancia** (puertos 13 frente y 14 lado, sin confirmar, en `include/configuracion.h`): el control
+   muestra uno debajo del otro `Frente: 123.4 cm` y `Lado: 45.6 cm` (`nada` = no ve objeto o está a más de 2 m,
+   `SIN CONEX` = no hay sensor en ese puerto). La pantalla del Brain muestra lo mismo en la última línea. Al
+   instalarlos, mide su posición, ángulo y altura respecto al centro del robot y ponlos en `include/navegador.h`
+   (`sensor_frente`, `sensor_lado`).
 
 ## Pruebas en la PC
 

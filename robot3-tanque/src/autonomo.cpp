@@ -1,3 +1,4 @@
+// El robot real para el navegador: motores del tren, inercial, brazo y garra (ver include/navegador.h).
 #include "autonomo.h"
 #include "configuracion.h"
 #include "manejo.h"
@@ -34,6 +35,7 @@ bool calibrar_inercial(bool arranque) {
   inercial_calibrado = false;
   if (!sensor_inercial.installed()) return false;
   sensor_inercial.calibrate();
+  // El estado de calibración tarda en propagarse desde el puerto Smart.
   vex::wait(100, vex::msec);
   for (int ms = 100; ms < 5000 && sensor_inercial.isCalibrating(); ms += 20) {
     if (!sensor_inercial.installed() || (!arranque && !modo_permite_movimiento())) return false;
@@ -43,6 +45,20 @@ bool calibrar_inercial(bool arranque) {
                      isfinite(sensor_inercial.rotation(vex::degrees));
   inercial_calibrado = listo;
   return listo;
+}
+
+// SENSORES DE DISTANCIA (puertos en configuracion.h). El sensor V5 mide de 20 a 2000 mm, se actualiza cada ~33 ms y
+// sin objeto devuelve 9999 mm con isObjectDetected() en false. La API no da marca de tiempo de cada muestra.
+vex::distance sensor_distancia_frente(puerto_distancia_frente - 1);
+vex::distance sensor_distancia_lado(puerto_distancia_lado - 1);
+vex::distance& sensor_distancia(int k) { return k == navegacion::frente ? sensor_distancia_frente : sensor_distancia_lado; }
+
+// Lectura cruda en cm; -1 si no hay objeto o está fuera del rango del sensor.
+double distancia_cruda_cm(int k) {
+  vex::distance& s = sensor_distancia(k);
+  if (!s.installed() || !s.isObjectDetected()) return -1;
+  const double mm = s.objectDistance(vex::distanceUnits::mm);
+  return isfinite(mm) && mm >= 20 && mm <= 2000 ? mm / 10 : -1;
 }
 
 double grados_lado(vex::motor& delantera, vex::motor& trasera) {
@@ -59,14 +75,30 @@ class plataforma_vex : public navegacion::plataforma {
            grados_por_cm;
   }
 
+  // rotation es continuo. VEX cuenta a la derecha; la cancha cuenta a la izquierda.
   double rumbo_medido() override {
     return -navegacion::radianes(sensor_inercial.rotation(vex::degrees));
   }
 
   void reiniciar_sensores() override {
     con_promedio_ = false;
+    for (int k = 0; k < 2; k++) ultimo_cm_[k] = -1, ultima_nueva_s_[k] = -1;
   }
 
+  // "nueva": como la API no marca cada muestra, cuenta como nueva si cambió el valor o pasaron >= 100 ms (robot
+  // quieto: el valor se repite). Así el filtro no usa la misma muestra 3 veces por ciclo del sensor.
+  navegacion::lectura_distancia distancia(int k) override {
+    if (k < 0 || k > 1) return {false, false, false, 0};
+    if (!sensor_distancia(k).installed()) return {false, false, false, 0};
+    const double cm = distancia_cruda_cm(k);
+    if (cm < 0) return {true, false, false, 0};
+    const double ahora = segundos();
+    const bool nueva = cm != ultimo_cm_[k] || ultima_nueva_s_[k] < 0 || ahora - ultima_nueva_s_[k] >= .1;
+    if (nueva) ultimo_cm_[k] = cm, ultima_nueva_s_[k] = ahora;
+    return {true, true, nueva, cm};
+  }
+
+  // Cada lado en control de velocidad: cm/s -> rpm del motor; los dos motores del lado reciben la misma orden.
   void mandar_lados(double izquierda_cm_s, double derecha_cm_s) override {
     const double izquierda = manejo::limitar(izquierda_cm_s * grados_por_cm / 6, -rpm_tren, rpm_tren);
     const double derecha = manejo::limitar(derecha_cm_s * grados_por_cm / 6, -rpm_tren, rpm_tren);
@@ -83,6 +115,8 @@ class plataforma_vex : public navegacion::plataforma {
     trasera_derecha.stop(vex::brake);
   }
 
+  // El brazo va a sus grados (desde abajo, el cero del encendido) mientras el tren se mueve.
+  // Respeta los límites configurados y el tope de velocidad manual para no golpear los topes mecánicos.
   void mover_brazo(double grados_brazo) override {
     if (usar_limites_brazo) grados_brazo = manejo::limitar(grados_brazo, 0, recorrido_brazo_grados);
     const double error = grados_brazo * vueltas_motor_por_vuelta_brazo - brazo.position(vex::degrees);
@@ -102,6 +136,8 @@ class plataforma_vex : public navegacion::plataforma {
 
   bool hay_inercial() override { return inercial_listo(); }
 
+  // Golpe: cuánto se aparta la aceleración (3 ejes, en g) de su promedio reciente. No depende de cómo esté montado
+  // el sensor: la gravedad queda en el promedio y solo cuenta el cambio brusco de un choque.
   double choque_g() override {
     if (!hay_inercial()) return 0;
     const double a[3] = {sensor_inercial.acceleration(vex::axisType::xaxis),
@@ -128,6 +164,7 @@ class plataforma_vex : public navegacion::plataforma {
  private:
   double promedio_[3] = {0, 0, 0};
   bool con_promedio_ = false;
+  double ultimo_cm_[2] = {-1, -1}, ultima_nueva_s_[2] = {-1, -1};
 };
 
 plataforma_vex robot_real;
@@ -158,6 +195,7 @@ int hilo_ruta() {
           nav.recto_cm(100);
           avance_calibracion = robot_real.avance_cm() - antes;
         } else {
+          // Arranca pegado a la pared sin girar en su sitio al inicio (comprobar_giro rasparía la pared trasera).
           nav.ejecutar(pared_elegida, false);
         }
         fuerza_tren(100);
@@ -181,7 +219,7 @@ void iniciar() {
 void pedir(modo m) {
   if (activo) return;
   modo_actual = m;
-  activo = true;
+  activo = true;  // antes de despertar al hilo: desde ya el manejo suelta los motores
   pedido = true;
 }
 
@@ -212,4 +250,6 @@ double angulo_inercial_grados() {
 double avance_encoders_cm() { return robot_real.avance_cm(); }
 double calibracion_cm() { return avance_calibracion; }
 bool giro_invertido() { return nav.giro_invertido; }
+bool distancia_conectada(int sensor) { return sensor_distancia(sensor == 0 ? 0 : 1).installed(); }
+double distancia_cm(int sensor) { return distancia_cruda_cm(sensor == 0 ? 0 : 1); }
 }

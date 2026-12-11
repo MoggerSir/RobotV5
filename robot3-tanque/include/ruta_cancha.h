@@ -1,16 +1,23 @@
+// GENERADO por herramientas/traducir_a_cancha.py: no editar a mano, volver a generar desde la grabación.
+// Grabación: override-ruta-tatamis-2026-12-09T21-17-02.json (2026-12-09T21:17:02.404000+00:00).
+// 14 tramos; la ruta por puntos pasa a 0.4 cm como máximo de lo grabado.
 #pragma once
 #include "navegacion.h"
 
 namespace cancha {
 const double lado_cm = 373.38;
+// Inicio grabado: pared 0 (0 abajo/público, 1 derecha, 2 fondo, 3 izquierda).
 const int lado_grabado = 0;
 const double inicio_x_cm = 186.69, inicio_y_cm = 18.82, inicio_rumbo_grados = 90.00;
 const double fin_x_cm = 187.38, fin_y_cm = 19.01, fin_rumbo_grados = 451.93;
 
+// Puntos de los tramos ADELANTE/ATRAS: x cm, y cm, velocidad grabada cm/s.
 const punto puntos[] = {
+    // Tramo 1: adelante, 3 puntos, 0.45 s grabados
     {186.7f, 18.8f, 49.8f},
     {186.3f, 27.8f, 19.0f},
     {186.0f, 29.9f, 4.6f},
+    // Tramo 2: adelante, 118 puntos, 18.01 s grabados
     {186.0f, 30.1f, 5.4f},
     {186.8f, 38.4f, 43.5f},
     {188.2f, 42.7f, 47.8f},
@@ -129,6 +136,7 @@ const punto puntos[] = {
     {66.3f, 299.9f, 50.0f},
     {61.1f, 305.2f, 50.0f},
     {56.4f, 310.0f, 16.7f},
+    // Tramo 4: atras, 39 puntos, 5.50 s grabados
     {56.4f, 310.0f, 8.0f},
     {60.6f, 306.0f, 49.8f},
     {64.4f, 302.7f, 50.0f},
@@ -168,9 +176,11 @@ const punto puntos[] = {
     {284.8f, 205.7f, 50.0f},
     {294.4f, 203.1f, 49.7f},
     {301.7f, 201.9f, 24.8f},
+    // Tramo 6: atras, 3 puntos, 0.40 s grabados
     {301.7f, 201.9f, 16.6f},
     {310.9f, 201.3f, 50.0f},
     {320.0f, 201.2f, 16.7f},
+    // Tramo 8: adelante, 34 puntos, 4.70 s grabados
     {320.0f, 201.2f, 7.3f},
     {312.7f, 199.5f, 48.7f},
     {305.3f, 195.8f, 49.8f},
@@ -205,6 +215,7 @@ const punto puntos[] = {
     {127.9f, 102.7f, 50.0f},
     {120.5f, 101.7f, 49.1f},
     {114.3f, 100.0f, 16.2f},
+    // Tramo 10: adelante, 14 puntos, 1.70 s grabados
     {114.3f, 100.0f, 15.9f},
     {108.5f, 97.0f, 49.5f},
     {105.0f, 94.8f, 49.9f},
@@ -219,6 +230,7 @@ const punto puntos[] = {
     {56.4f, 58.3f, 50.0f},
     {53.2f, 55.6f, 50.0f},
     {47.5f, 50.7f, 24.9f},
+    // Tramo 12: atras, 35 puntos, 4.60 s grabados
     {47.5f, 50.7f, 37.7f},
     {53.2f, 55.6f, 50.1f},
     {57.1f, 58.8f, 50.0f},
@@ -254,12 +266,14 @@ const punto puntos[] = {
     {187.4f, 53.1f, 50.0f},
     {187.3f, 48.2f, 50.0f},
     {187.1f, 41.5f, 16.7f},
+    // Tramo 14: atras, 4 puntos, 0.45 s grabados
     {187.1f, 41.5f, 25.1f},
     {187.0f, 34.0f, 50.0f},
     {187.1f, 29.0f, 50.0f},
     {187.4f, 19.0f, 24.7f},
 };
 
+// Tramos en orden: tipo, primer punto, cantidad, rumbo del giro (grados), pausa (ms), brazo, garra.
 const tramo tramos[] = {
     {tipo_tramo::adelante, 0, 3, 0.f, 0, 0.0f, false},
     {tipo_tramo::adelante, 3, 118, 0.f, 0, 0.0f, false},
