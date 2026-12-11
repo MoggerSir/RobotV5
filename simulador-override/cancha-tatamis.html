@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cancha Local · 6×6 Tatamis (24.5") · Grabador de Autónomo</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c1722;
+    --surface: #132232;
+    --surface2: #1b2f44;
+    --ink: #f4f9ff;
+    --muted: #9fb5c9;
+    --mint: #8ef0b8;
+    --blue: #6cc2ff;
+    --red: #ff6e7f;
+    --amber: #ffd166;
+    --line: #29425a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.4 system-ui, -apple-system, sans-serif;
+    display: grid;
+    grid-template-columns: minmax(320px, 1fr) 390px;
+    min-height: 100vh;
+  }
+  @media (max-width: 980px) {
+    body { grid-template-columns: 1fr; }
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    gap: 10px;
+  }
+  .stage-header {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 13px; }
+  .canvas-wrap {
+    position: relative;
+    width: min(720px, calc(100vw - 430px), calc(100vh - 115px));
+    height: min(720px, calc(100vw - 430px), calc(100vh - 115px));
+    min-width: 300px;
+    min-height: 300px;
+  }
+  @media (max-width: 980px) {
+    .canvas-wrap { width: min(92vw, 620px); height: min(92vw, 620px); }
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #10202f;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px #00000066, 0 0 0 1px #ffffff14;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas.dragging { cursor: grabbing; }
+  canvas.cone-mode { cursor: crosshair; }
+  .panel {
+    background: var(--surface);
+    border-left: 1px solid var(--line);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    max-height: 100vh;
+  }
+  .card {
+    background: var(--surface2);
+    border: 1px solid #ffffff10;
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .card h2 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .tab {
+    padding: 9px 10px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-weight: 650;
+    cursor: pointer;
+    text-align: center;
+  }
+  .tab.active {
+    background: #234766;
+    color: var(--ink);
+    border-color: var(--blue);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 6px 0;
+  }
+  .row label { font-size: 13px; color: var(--muted); }
+  input[type="number"], select {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font: inherit;
+  }
+  input[type="number"] { width: 84px; text-align: right; }
+  .btns { display: flex; gap: 7px; flex-wrap: wrap; }
+  button {
+    border: 1px solid #ffffff18;
+    background: #233b54;
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: 600 13px/1.1 system-ui, sans-serif;
+    cursor: pointer;
+    flex: 1;
+    min-width: 78px;
+  }
+  button:hover:not(:disabled) { background: #2e4e6e; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button.primary { background: var(--mint); color: #0b2216; border-color: transparent; }
+  button.primary:hover:not(:disabled) { background: #b1f7cf; }
+  button.rec { background: var(--red); color: #2b0910; border-color: transparent; }
+  button.rec:hover:not(:disabled) { background: #ff94a1; }
+  button.danger { background: #4a202b; color: #ffb3bc; }
+  button.danger:hover:not(:disabled) { background: #642937; }
+  button.active-toggle { background: #2f587a; border-color: var(--blue); }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .stat {
+    background: var(--bg);
+    border-radius: 7px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .stat small { display: block; font-size: 11px; color: var(--muted); }
+  .stat strong { font: 700 13px/1.3 ui-monospace, monospace; color: var(--blue); }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #20374c;
+    color: var(--blue);
+  }
+  .badge.recording { background: #5a1c28; color: var(--red); }
+  .badge.playing { background: #1a4734; color: var(--mint); }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .cone-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 150px;
+    overflow-y: auto;
+  }
+  .cone-item {
+    display: grid;
+    grid-template-columns: 12px 1fr auto auto;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 7px;
+    background: var(--bg);
+    border-radius: 7px;
+    font: 11px/1.3 ui-monospace, monospace;
+    border: 1px solid transparent;
+  }
+  .cone-item.selected { border-color: var(--blue); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.red { background: var(--red); }
+  .dot.blue { background: var(--blue); }
+  .dot.neutral { background: var(--amber); }
+  .mini-btn { flex: 0; min-width: 0; padding: 3px 6px; font-size: 11px; }
+  .toast { font-size: 12px; color: var(--mint); min-height: 16px; margin-top: 6px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <main class="stage">
+    <div class="stage-header">
+      <div>
+        <h1>Cancha Local · 6×6 Tatamis · Autónomo</h1>
+        <div class="subtitle" id="fieldDims">6 × 24.5" = 147.0" (373.38 cm · 3.7338 m por lado)</div>
+      </div>
+      <div class="subtitle" id="cursorInfo">Pasa el mouse por la cancha</div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="canvas" width="900" height="900"></canvas>
+    </div>
+    <div class="hint" id="stageHint">
+      <strong>Arrastra el carrito verde</strong> con el mouse para grabar su recorrido (gira como tanque automáticamente). Mantén <strong>Shift</strong> para ir en reversa · <strong>Rueda del mouse</strong> o <strong>Q / E</strong> para girar en su sitio.
+    </div>
+  </main>
+
+  <aside class="panel">
+    <div class="tabs">
+      <button class="tab active" id="tabDrive">1. Grabar recorrido</button>
+      <button class="tab" id="tabCones">2. Editar conos</button>
+    </div>
+
+    <!-- PANEL GRABAR RECORRIDO -->
+    <div id="panelDrive" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card">
+        <h2>Recorrido del carrito <span class="badge" id="modeBadge">LISTO</span></h2>
+        <div class="row">
+          <label>Pared de inicio</label>
+          <select id="startWall">
+            <option value="0" selected>0 · Abajo (público)</option>
+            <option value="1">1 · Derecha</option>
+            <option value="2">2 · Fondo</option>
+            <option value="3">3 · Izquierda</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="driveSpeed">Velocidad máx. (cm/s)</label>
+          <input id="driveSpeed" type="number" min="15" max="75" step="5" value="50">
+        </div>
+        <div class="row">
+          <label>Dirección al arrastrar</label>
+          <div class="btns" style="flex:0 0 185px;">
+            <button id="btnFwd" class="active-toggle" style="min-width:0;padding:6px;">Adelante</button>
+            <button id="btnRev" style="min-width:0;padding:6px;">Reversa</button>
+          </div>
+        </div>
+        <div class="row">
+          <label>Garra (tecla Espacio)</label>
+          <button id="btnClaw" style="flex:0 0 130px;padding:6px;">Abierta</button>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><small>Tiempo</small><strong id="stTime">0.0 s</strong></div>
+          <div class="stat"><small>Distancia</small><strong id="stDist">0 cm</strong></div>
+          <div class="stat"><small>Muestras</small><strong id="stCount">0</strong></div>
+        </div>
+
+        <div class="btns">
+          <button id="btnRec" class="rec">● Grabar</button>
+          <button id="btnPlay" disabled>▶ Reproducir</button>
+          <button id="btnResetRoute" class="danger">↺ Reiniciar</button>
+        </div>
+        <p class="hint" style="margin:8px 0 0;">
+          Al pulsar <strong>● Grabar</strong> (o arrastrar el carrito en modo grabación), cada movimiento se guarda cada 50 ms con física de tanque lista para <code>traducir_a_cancha.py</code>.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>Guardar para Robot3 (autónomo)</h2>
+        <div class="btns">
+          <button id="btnDownloadJson" class="primary" disabled>⬇ Descargar JSON</button>
+          <button id="btnCopyJson" disabled>Copiar JSON</button>
+        </div>
+        <div class="toast" id="toast"></div>
+      </div>
+    </div>
+
+    <!-- PANEL EDITAR CONOS -->
+    <div id="panelCones" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card">
+        <h2>Medidas de la cancha</h2>
+        <div class="row">
+          <label for="tatamiIn">Lado de 1 tatami (pulgadas)</label>
+          <input id="tatamiIn" type="number" step="0.1" min="10" max="48" value="24.5">
+        </div>
+        <div class="row">
+          <label for="gridN">Tatamis por lado</label>
+          <input id="gridN" type="number" step="1" min="2" max="10" value="6">
+        </div>
+        <div class="row">
+          <label for="snapMode">Ajuste (Snap)</label>
+          <select id="snapMode">
+            <option value="0.5" selected>Cruces y medios tatamis (0.5)</option>
+            <option value="1">Solo cruces exactas (1.0)</option>
+            <option value="0.25">Cuartos de tatami (0.25)</option>
+            <option value="0">Libre</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="newColor">Color al agregar cono</label>
+          <select id="newColor">
+            <option value="neutral">Amarillo / Neutral</option>
+            <option value="red">Rojo</option>
+            <option value="blue">Azul</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Conos / Obstáculos (<span id="coneCount">0</span>)</h2>
+        <div class="btns" style="margin-bottom:8px">
+          <button id="btnPresetOverride">Preset Override (9)</button>
+          <button id="btnClearCones" class="danger">Limpiar</button>
+        </div>
+        <div class="cone-list" id="coneList"></div>
+      </div>
+    </div>
+  </aside>
+
+<script>
+(() => {
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+
+  const tabDrive = document.getElementById("tabDrive");
+  const tabCones = document.getElementById("tabCones");
+  const panelDrive = document.getElementById("panelDrive");
+  const panelCones = document.getElementById("panelCones");
+  const stageHint = document.getElementById("stageHint");
+
+  const tatamiInEl = document.getElementById("tatamiIn");
+  const gridNEl = document.getElementById("gridN");
+  const snapModeEl = document.getElementById("snapMode");
+  const newColorEl = document.getElementById("newColor");
+  const fieldDimsEl = document.getElementById("fieldDims");
+  const cursorInfoEl = document.getElementById("cursorInfo");
+  const coneCountEl = document.getElementById("coneCount");
+  const coneListEl = document.getElementById("coneList");
+
+  const startWallEl = document.getElementById("startWall");
+  const driveSpeedEl = document.getElementById("driveSpeed");
+  const btnFwd = document.getElementById("btnFwd");
+  const btnRev = document.getElementById("btnRev");
+  const btnClaw = document.getElementById("btnClaw");
+  const btnRec = document.getElementById("btnRec");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnResetRoute = document.getElementById("btnResetRoute");
+  const btnDownloadJson = document.getElementById("btnDownloadJson");
+  const btnCopyJson = document.getElementById("btnCopyJson");
+  const modeBadge = document.getElementById("modeBadge");
+  const stTime = document.getElementById("stTime");
+  const stDist = document.getElementById("stDist");
+  const stCount = document.getElementById("stCount");
+  const toastEl = document.getElementById("toast");
+
+  const PAD = 72;
+  const ROBOT_LEN_M = 14.5 * 0.0254;   // 0.3683 m (largo)
+  const ROBOT_WID_M = 13.5 * 0.0254;   // 0.3429 m (ancho)
+  const CONE_RADIUS_M = 0.0819;        // 8.19 cm
+  const SAMPLE_DT = 0.05;              // 50 ms (igual que Simulador-3D.html)
+
+  const COLORS = {
+    neutral: { fill: "#ffd166", stroke: "#7a5b00" },
+    red:     { fill: "#ff6e7f", stroke: "#781322" },
+    blue:    { fill: "#6cc2ff", stroke: "#0c4270" }
+  };
+  const COLOR_ORDER = ["neutral", "red", "blue"];
+
+  const PRESET_OVERRIDE = [
+    { tx: 2, ty: 1, color: "red" },
+    { tx: 4, ty: 1, color: "neutral" },
+    { tx: 1, ty: 2, color: "red" },
+    { tx: 5, ty: 2, color: "neutral" },
+    { tx: 3, ty: 3, color: "neutral" },
+    { tx: 1, ty: 4, color: "neutral" },
+    { tx: 5, ty: 4, color: "blue" },
+    { tx: 2, ty: 5, color: "neutral" },
+    { tx: 4, ty: 5, color: "blue" }
+  ];
+
+  const STORAGE_KEY = "cancha-tatamis-conos-v1";
+  let cones = loadCones();
+  let uiMode = "drive"; // "drive" | "cones"
+  let selectedCone = -1;
+  let draggingCone = -1;
+
+  // Estado del robot y grabación
+  let robot = { x: 0, y: 0, theta: Math.PI / 2 }; // metros y radianes (0 = +X, + antihorario)
+  let clawClosed = false;
+  let reverseMode = false;
+  let shiftHeld = false;
+  let keys = new Set();
+
+  let draggingRobot = false;
+  let mouseTargetM = null;
+  let recording = false;
+  let playing = false;
+  let playIndex = 0;
+  let recTime = 0;
+  let sampleAccum = 0;
+  let totalDistM = 0;
+  let samples = [];    // [{t_s, x_m, y_m, theta_rad}]
+  let mechFrames = []; // [{t_s, lift_m, closed}]
+  let colliding = false;
+
+  function loadCones() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (_) {}
+    return PRESET_OVERRIDE.map(c => ({ ...c }));
+  }
+  function saveCones() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cones)); } catch (_) {}
+  }
+
+  function getConfig() {
+    const tatamiIn = Math.max(10, Number(tatamiInEl.value) || 24.5);
+    const n = Math.max(2, Math.min(10, Math.round(Number(gridNEl.value) || 6)));
+    const tatamiM = tatamiIn * 0.0254;
+    const sideIn = tatamiIn * n;
+    const sideM = tatamiM * n;
+    const snap = Number(snapModeEl.value) || 0;
+    return { tatamiIn, n, tatamiM, tatamiCm: tatamiM * 100, sideIn, sideM, sideCm: sideM * 100, snap };
+  }
+
+  function wallStartPose(wall, cfg) {
+    const half = cfg.sideM / 2;
+    const backOffset = ROBOT_LEN_M / 2 + 0.004;
+    switch (Number(wall)) {
+      case 1: return { x: cfg.sideM - backOffset, y: half, theta: Math.PI };
+      case 2: return { x: half, y: cfg.sideM - backOffset, theta: -Math.PI / 2 };
+      case 3: return { x: backOffset, y: half, theta: 0 };
+      default: return { x: half, y: backOffset, theta: Math.PI / 2 };
+    }
+  }
+
+  function normalizeAngle(a) {
+    while (a > Math.PI) a -= 2 * Math.PI;
+    while (a <= -Math.PI) a += 2 * Math.PI;
+    return a;
+  }
+
+  function toPixelM(xm, ym, cfg) {
+    const size = canvas.width - PAD * 2;
+    return {
+      px: PAD + (xm / cfg.sideM) * size,
+      py: canvas.height - PAD - (ym / cfg.sideM) * size
+    };
+  }
+
+  function toMeters(px, py, cfg) {
+    const size = canvas.width - PAD * 2;
+    return {
+      x: ((px - PAD) / size) * cfg.sideM,
+      y: ((canvas.height - PAD - py) / size) * cfg.sideM
+    };
+  }
+
+  function snapVal(v, step, n) {
+    const clamped = Math.max(0, Math.min(n, v));
+    if (!step) return Math.round(clamped * 100) / 100;
+    return Math.round(clamped / step) * step;
+  }
+
+  function canvasCoords(evt) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      px: (evt.clientX - rect.left) * (canvas.width / rect.width),
+      py: (evt.clientY - rect.top) * (canvas.height / rect.height)
+    };
+  }
+
+  function checkCollision(pose, cfg) {
+    const rx = ROBOT_LEN_M / 2, ry = ROBOT_WID_M / 2;
+    const c = Math.cos(pose.theta), s = Math.sin(pose.theta);
+    const hx = Math.abs(c) * rx + Math.abs(s) * ry;
+    const hy = Math.abs(s) * rx + Math.abs(c) * ry;
+    if (pose.x < hx || pose.x > cfg.sideM - hx || pose.y < hy || pose.y > cfg.sideM - hy) return true;
+    for (const cone of cones) {
+      const cx = cone.tx * cfg.tatamiM;
+      const cy = cone.ty * cfg.tatamiM;
+      const dx = cx - pose.x, dy = cy - pose.y;
+      const ex = Math.max(Math.abs(c * dx + s * dy) - rx, 0);
+      const ey = Math.max(Math.abs(-s * dx + c * dy) - ry, 0);
+      if (ex * ex + ey * ey <= CONE_RADIUS_M * CONE_RADIUS_M) return true;
+    }
+    return false;
+  }
+
+  function resetRobotToWall() {
+    const cfg = getConfig();
+    robot = wallStartPose(startWallEl.value, cfg);
+    recording = false;
+    playing = false;
+    draggingRobot = false;
+    mouseTargetM = null;
+    recTime = 0;
+    sampleAccum = 0;
+    totalDistM = 0;
+    samples = [];
+    mechFrames = [];
+    colliding = checkCollision(robot, cfg);
+    updateUi();
+  }
+
+  function recordSample(t) {
+    const q = (v, d) => Number(v.toFixed(d));
+    const ts = q(t, 4);
+    if (samples.length) {
+      const prev = samples[samples.length - 1];
+      totalDistM += Math.hypot(robot.x - prev.x_m, robot.y - prev.y_m);
+    }
+    samples.push({ t_s: ts, x_m: q(robot.x, 5), y_m: q(robot.y, 5), theta_rad: q(robot.theta, 6) });
+    mechFrames.push({ t_s: ts, lift_m: 0.012, closed: clawClosed });
+  }
+
+  function startRecording() {
+    if (playing) playing = false;
+    if (samples.length === 0) {
+      recTime = 0;
+      sampleAccum = 0;
+      totalDistM = 0;
+      recordSample(0);
+    }
+    recording = true;
+    updateUi();
+  }
+
+  function stopRecording() {
+    recording = false;
+    draggingRobot = false;
+    mouseTargetM = null;
+    updateUi();
+  }
+
+  function buildRecordingJson() {
+    const cfg = getConfig();
+    return {
+      format: "vex-override-recording-v1",
+      recorded_at: new Date().toISOString(),
+      source: "cancha-tatamis-2d",
+      field: {
+        inside_width_m: Number(cfg.sideM.toFixed(4)),
+        inside_height_m: Number(cfg.sideM.toFixed(4)),
+        tatami_in: cfg.tatamiIn,
+        tatamis_por_lado: cfg.n
+      },
+      robot: {
+        drive: "tank",
+        length_m: Number(ROBOT_LEN_M.toFixed(4)),
+        width_m: Number(ROBOT_WID_M.toFixed(4))
+      },
+      conos: cones.map((c, i) => ({
+        id: i + 1,
+        color: c.color,
+        tatamis: [c.tx, c.ty],
+        m: [Number((c.tx * cfg.tatamiM).toFixed(4)), Number((c.ty * cfg.tatamiM).toFixed(4))]
+      })),
+      samples,
+      mechanism: {
+        lift_model: { pivot_z_m: 0.320, link_m: 0.360 },
+        objects: mechFrames
+      }
+    };
+  }
+
+  function updateUi() {
+    const hasSamples = samples.length >= 2;
+    btnRec.textContent = recording ? "■ Detener" : (samples.length ? "● Seguir" : "● Grabar");
+    btnPlay.disabled = !hasSamples || recording;
+    btnPlay.textContent = playing ? "⏸ Pausar" : "▶ Reproducir";
+    btnDownloadJson.disabled = !hasSamples;
+    btnCopyJson.disabled = !hasSamples;
+
+    btnFwd.classList.toggle("active-toggle", !reverseMode);
+    btnRev.classList.toggle("active-toggle", reverseMode);
+    btnClaw.textContent = clawClosed ? "CERRADA" : "Abierta";
+    btnClaw.classList.toggle("active-toggle", clawClosed);
+
+    if (recording) {
+      modeBadge.textContent = "GRABANDO";
+      modeBadge.className = "badge recording";
+    } else if (playing) {
+      modeBadge.textContent = "REPRODUCIENDO";
+      modeBadge.className = "badge playing";
+    } else {
+      modeBadge.textContent = hasSamples ? "LISTA" : "LISTO";
+      modeBadge.className = "badge";
+    }
+
+    stTime.textContent = `${recTime.toFixed(1)} s`;
+    stDist.textContent = `${Math.round(totalDistM * 100)} cm`;
+    stCount.textContent = String(samples.length);
+  }
+
+  // Paso de simulación a 60 Hz para mover el tanque suavemente hacia el mouse
+  let lastFrameMs = performance.now();
+  function tick(nowMs) {
+    const dt = Math.min((nowMs - lastFrameMs) / 1000, 0.05);
+    lastFrameMs = nowMs;
+    const cfg = getConfig();
+
+    if (playing && samples.length >= 2) {
+      sampleAccum += dt;
+      while (sampleAccum >= SAMPLE_DT) {
+        sampleAccum -= SAMPLE_DT;
+        playIndex++;
+        if (playIndex >= samples.length) {
+          playing = false;
+          playIndex = samples.length - 1;
+          updateUi();
+          break;
+        }
+      }
+      const s = samples[playIndex];
+      robot = { x: s.x_m, y: s.y_m, theta: s.theta_rad };
+      clawClosed = !!(mechFrames[playIndex] && mechFrames[playIndex].closed);
+    } else if (uiMode === "drive") {
+      const vmaxM = Math.max(0.15, Math.min(0.8, (Number(driveSpeedEl.value) || 50) / 100));
+      const maxTurnRate = 2.6; // rad/s (~150 deg/s)
+
+      // Giro en el sitio con Q / E
+      const keySpin = (keys.has("KeyQ") ? 1 : 0) - (keys.has("KeyE") ? 1 : 0);
+      if (keySpin !== 0 && !draggingRobot) {
+        const next = { x: robot.x, y: robot.y, theta: robot.theta + keySpin * 1.6 * dt };
+        if (!checkCollision(next, cfg)) robot = next;
+      }
+
+      // Arrastrar con el mouse: el tanque gira hacia el cursor y avanza siguiendo su eje (adelante o reversa)
+      if (draggingRobot && mouseTargetM) {
+        const dx = mouseTargetM.x - robot.x;
+        const dy = mouseTargetM.y - robot.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0.015) {
+          const isRev = reverseMode || shiftHeld;
+          const desiredTheta = Math.atan2(dy, dx) + (isRev ? Math.PI : 0);
+          const err = normalizeAngle(desiredTheta - robot.theta);
+          const maxStepTurn = maxTurnRate * dt;
+          const dTheta = Math.max(-maxStepTurn, Math.min(maxStepTurn, err * 6 * dt));
+          const newTheta = robot.theta + dTheta;
+
+          // Solo avanza proporcionalmente a qué tan alineado está (cinemática de tanque real)
+          const align = Math.max(0, Math.cos(err));
+          const speed = Math.min(vmaxM, dist * 4.5) * align;
+          const ds = (isRev ? -1 : 1) * speed * dt;
+          const mid = robot.theta + dTheta / 2;
+          const next = {
+            x: Math.max(0.05, Math.min(cfg.sideM - 0.05, robot.x + ds * Math.cos(mid))),
+            y: Math.max(0.05, Math.min(cfg.sideM - 0.05, robot.y + ds * Math.sin(mid))),
+            theta: newTheta
+          };
+          colliding = checkCollision(next, cfg);
+          if (!colliding) {
+            robot = next;
+          } else {
+            // Al menos permitir girar en el sitio si está bloqueado al frente
+            const turnOnly = { x: robot.x, y: robot.y, theta: newTheta };
+            if (!checkCollision(turnOnly, cfg)) robot = turnOnly;
+          }
+        }
+      } else {
+        colliding = checkCollision(robot, cfg);
+      }
+
+      if (recording) {
+        recTime += dt;
+        sampleAccum += dt;
+        while (sampleAccum >= SAMPLE_DT) {
+          sampleAccum -= SAMPLE_DT;
+          recordSample(recTime);
+        }
+        updateUi();
+      }
+    }
+
+    draw(cfg);
+    requestAnimationFrame(tick);
+  }
+
+  function draw(cfg) {
+    const { n, tatamiIn, sideIn, sideCm, sideM } = cfg;
+    fieldDimsEl.textContent = `${n} × ${tatamiIn.toFixed(1)}" = ${sideIn.toFixed(1)}" (${sideCm.toFixed(2)} cm · ${sideM.toFixed(4)} m por lado)`;
+
+    const size = canvas.width - PAD * 2;
+    const cell = size / n;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 1. Tatamis 6x6
+    for (let gx = 0; gx < n; gx++) {
+      for (let gy = 0; gy < n; gy++) {
+        const x = PAD + gx * cell;
+        const y = canvas.height - PAD - (gy + 1) * cell;
+        ctx.fillStyle = (gx + gy) % 2 === 0 ? "#1b2e42" : "#17283a";
+        ctx.fillRect(x, y, cell, cell);
+        ctx.strokeStyle = "#314d69";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, cell, cell);
+
+        ctx.fillStyle = "#486582";
+        ctx.font = "12px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`T${gx + 1},${gy + 1}`, x + cell / 2, y + cell / 2);
+      }
+    }
+
+    // 2. Cruces de intersección
+    for (let ix = 1; ix < n; ix++) {
+      for (let iy = 1; iy < n; iy++) {
+        const { px, py } = toPixelM(ix * cfg.tatamiM, iy * cfg.tatamiM, cfg);
+        ctx.strokeStyle = "#5b82a8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px - 6, py); ctx.lineTo(px + 6, py);
+        ctx.moveTo(px, py - 6); ctx.lineTo(px, py + 6);
+        ctx.stroke();
+      }
+    }
+
+    // 3. Perímetro y paredes
+    ctx.strokeStyle = "#9bf3bf";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(PAD, PAD, size, size);
+
+    ctx.fillStyle = "#c0cede";
+    ctx.font = "bold 14px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PARED 0 · ABAJO (público)  →  +X", canvas.width / 2, canvas.height - 24);
+    ctx.fillText("PARED 2 · FONDO", canvas.width / 2, 24);
+    ctx.save(); ctx.translate(24, canvas.height / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText("PARED 3 · IZQUIERDA  →  +Y", 0, 0); ctx.restore();
+    ctx.save(); ctx.translate(canvas.width - 24, canvas.height / 2); ctx.rotate(Math.PI / 2);
+    ctx.fillText("PARED 1 · DERECHA", 0, 0); ctx.restore();
+
+    ctx.fillStyle = "#7ea0c2";
+    ctx.font = "12px ui-monospace, monospace";
+    for (let i = 0; i <= n; i++) {
+      const pX = toPixelM(i * cfg.tatamiM, 0, cfg);
+      ctx.fillText(String(i), pX.px, canvas.height - PAD + 18);
+      const pY = toPixelM(0, i * cfg.tatamiM, cfg);
+      ctx.fillText(String(i), PAD - 18, pY.py);
+    }
+
+    // 4. Trayectoria grabada
+    if (samples.length > 1) {
+      ctx.beginPath();
+      samples.forEach((s, idx) => {
+        const p = toPixelM(s.x_m, s.y_m, cfg);
+        if (idx === 0) ctx.moveTo(p.px, p.py);
+        else ctx.lineTo(p.px, p.py);
+      });
+      ctx.strokeStyle = "#8ef0b8";
+      ctx.lineWidth = 4;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      // Punto inicial
+      const p0 = toPixelM(samples[0].x_m, samples[0].y_m, cfg);
+      ctx.beginPath();
+      ctx.arc(p0.px, p0.py, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+    }
+
+    // 5. Línea guía hacia el cursor mientras arrastras el carrito
+    if (draggingRobot && mouseTargetM) {
+      const pr = toPixelM(robot.x, robot.y, cfg);
+      const pm = toPixelM(mouseTargetM.x, mouseTargetM.y, cfg);
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = (reverseMode || shiftHeld) ? "#ff9da8" : "#6cc2ff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(pr.px, pr.py);
+      ctx.lineTo(pm.px, pm.py);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. Conos / obstáculos
+    const coneR = Math.max(13, (CONE_RADIUS_M / cfg.sideM) * size);
+    cones.forEach((c, idx) => {
+      const { px, py } = toPixelM(c.tx * cfg.tatamiM, c.ty * cfg.tatamiM, cfg);
+      const style = COLORS[c.color] || COLORS.neutral;
+      ctx.beginPath();
+      ctx.arc(px, py, coneR, 0, Math.PI * 2);
+      ctx.fillStyle = style.fill;
+      ctx.fill();
+      ctx.lineWidth = (uiMode === "cones" && idx === selectedCone) ? 4 : 2.5;
+      ctx.strokeStyle = (uiMode === "cones" && idx === selectedCone) ? "#ffffff" : style.stroke;
+      ctx.stroke();
+
+      ctx.fillStyle = "#0b1520";
+      ctx.font = "bold 12px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(idx + 1), px, py);
+    });
+
+    // 7. Robot 3 (tanque 14.5" x 13.5", con flecha de frente y estado de garra)
+    const rp = toPixelM(robot.x, robot.y, cfg);
+    const lenPx = (ROBOT_LEN_M / cfg.sideM) * size;
+    const widPx = (ROBOT_WID_M / cfg.sideM) * size;
+    ctx.save();
+    ctx.translate(rp.px, rp.py);
+    ctx.rotate(-robot.theta); // canvas Y va hacia abajo, cancha Y va hacia arriba
+
+    // Chasis
+    ctx.fillStyle = colliding ? "#ff6e7f55" : (recording ? "#8ef0b844" : "#6cc2ff38");
+    ctx.strokeStyle = colliding ? "#ff6e7f" : (recording ? "#8ef0b8" : "#6cc2ff");
+    ctx.lineWidth = 3;
+    ctx.fillRect(-lenPx / 2, -widPx / 2, lenPx, widPx);
+    ctx.strokeRect(-lenPx / 2, -widPx / 2, lenPx, widPx);
+
+    // Ruedas laterales (6 ruedas omni)
+    ctx.fillStyle = "#0b1520";
+    for (const wx of [-lenPx * 0.34, 0, lenPx * 0.34]) {
+      ctx.fillRect(wx - 7, -widPx / 2 - 3, 14, 6);
+      ctx.fillRect(wx - 7, widPx / 2 - 3, 14, 6);
+    }
+
+    // Flecha del frente (+X local)
+    ctx.fillStyle = colliding ? "#ff6e7f" : "#8ef0b8";
+    ctx.beginPath();
+    ctx.moveTo(lenPx / 2 - 4, 0);
+    ctx.lineTo(lenPx / 2 - 18, -11);
+    ctx.lineTo(lenPx / 2 - 18, 11);
+    ctx.closePath();
+    ctx.fill();
+
+    // Indicador de garra al frente
+    ctx.strokeStyle = clawClosed ? "#ffd166" : "#c0cede";
+    ctx.lineWidth = 3;
+    const jawY = clawClosed ? 6 : 14;
+    ctx.beginPath();
+    ctx.moveTo(lenPx / 2, -jawY); ctx.lineTo(lenPx / 2 + 10, -jawY * 0.7);
+    ctx.moveTo(lenPx / 2, jawY); ctx.lineTo(lenPx / 2 + 10, jawY * 0.7);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function renderConeList(cfg) {
+    coneCountEl.textContent = String(cones.length);
+    coneListEl.innerHTML = "";
+    cones.forEach((c, idx) => {
+      const div = document.createElement("div");
+      div.className = "cone-item" + (idx === selectedCone ? " selected" : "");
+      div.innerHTML = `
+        <span class="dot ${c.color}"></span>
+        <span>#${idx + 1} (${c.tx.toFixed(1)}, ${c.ty.toFixed(1)})t · ${(c.tx * cfg.tatamiCm).toFixed(0)}, ${(c.ty * cfg.tatamiCm).toFixed(0)} cm</span>
+        <button class="mini-btn" data-act="color" data-idx="${idx}">Color</button>
+        <button class="mini-btn danger" data-act="del" data-idx="${idx}">✕</button>
+      `;
+      div.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (btn) {
+          const i = Number(btn.dataset.idx);
+          if (btn.dataset.act === "del") {
+            cones.splice(i, 1);
+            if (selectedCone === i) selectedCone = -1;
+          } else {
+            cones[i].color = COLOR_ORDER[(COLOR_ORDER.indexOf(cones[i].color) + 1) % COLOR_ORDER.length];
+          }
+          saveCones();
+          renderConeList(getConfig());
+          return;
+        }
+        selectedCone = idx;
+        renderConeList(getConfig());
+      });
+      coneListEl.appendChild(div);
+    });
+  }
+
+  function hitCone(px, py, cfg) {
+    for (let i = cones.length - 1; i >= 0; i--) {
+      const p = toPixelM(cones[i].tx * cfg.tatamiM, cones[i].ty * cfg.tatamiM, cfg);
+      if (Math.hypot(px - p.px, py - p.py) <= 22) return i;
+    }
+    return -1;
+  }
+
+  function setMode(mode) {
+    uiMode = mode;
+    tabDrive.classList.toggle("active", mode === "drive");
+    tabCones.classList.toggle("active", mode === "cones");
+    panelDrive.classList.toggle("hidden", mode !== "drive");
+    panelCones.classList.toggle("hidden", mode !== "cones");
+    canvas.classList.toggle("cone-mode", mode === "cones");
+    stageHint.innerHTML = mode === "drive"
+      ? "<strong>Arrastra el carrito verde</strong> con el mouse para grabar su recorrido (gira como tanque automáticamente). Mantén <strong>Shift</strong> para ir en reversa · <strong>Rueda del mouse</strong> o <strong>Q / E</strong> para girar en su sitio."
+      : "<strong>Arrastra</strong> cualquier cono para moverlo · <strong>Click en vacío</strong> agrega cono · <strong>Click derecho</strong> borra · <strong>Doble click</strong> cambia color.";
+    if (mode === "cones") renderConeList(getConfig());
+  }
+
+  tabDrive.addEventListener("click", () => setMode("drive"));
+  tabCones.addEventListener("click", () => setMode("cones"));
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.button === 2) return;
+    const cfg = getConfig();
+    const { px, py } = canvasCoords(e);
+    if (uiMode === "cones") {
+      const hit = hitCone(px, py, cfg);
+      if (hit >= 0) {
+        selectedCone = hit;
+        draggingCone = hit;
+        canvas.setPointerCapture(e.pointerId);
+        renderConeList(cfg);
+        return;
+      }
+      const m = toMeters(px, py, cfg);
+      const tx = m.x / cfg.tatamiM, ty = m.y / cfg.tatamiM;
+      if (tx < -0.1 || tx > cfg.n + 0.1 || ty < -0.1 || ty > cfg.n + 0.1) return;
+      cones.push({ tx: snapVal(tx, cfg.snap, cfg.n), ty: snapVal(ty, cfg.snap, cfg.n), color: newColorEl.value });
+      selectedCone = cones.length - 1;
+      draggingCone = selectedCone;
+      canvas.setPointerCapture(e.pointerId);
+      saveCones();
+      renderConeList(cfg);
+      return;
+    }
+
+    // Modo drive: arrastrar el carrito (empieza a grabar automáticamente si aún no está grabando)
+    if (playing) playing = false;
+    draggingRobot = true;
+    canvas.classList.add("dragging");
+    mouseTargetM = toMeters(px, py, cfg);
+    canvas.setPointerCapture(e.pointerId);
+    if (!recording) startRecording();
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const cfg = getConfig();
+    const { px, py } = canvasCoords(e);
+    const m = toMeters(px, py, cfg);
+    const tx = m.x / cfg.tatamiM, ty = m.y / cfg.tatamiM;
+    cursorInfoEl.textContent = `(${tx.toFixed(2)}, ${ty.toFixed(2)}) tatamis · ${(m.x * 100).toFixed(1)}, ${(m.y * 100).toFixed(1)} cm`;
+
+    if (uiMode === "cones" && draggingCone >= 0) {
+      cones[draggingCone].tx = snapVal(tx, cfg.snap, cfg.n);
+      cones[draggingCone].ty = snapVal(ty, cfg.snap, cfg.n);
+      saveCones();
+      renderConeList(cfg);
+      return;
+    }
+    if (draggingRobot) {
+      mouseTargetM = m;
+    }
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    draggingCone = -1;
+    draggingRobot = false;
+    canvas.classList.remove("dragging");
+    mouseTargetM = null;
+  });
+
+  canvas.addEventListener("wheel", (e) => {
+    if (uiMode !== "drive") return;
+    e.preventDefault();
+    const cfg = getConfig();
+    const stepRad = (e.deltaY > 0 ? -1 : 1) * (Math.PI / 18); // 10 grados por clic de rueda
+    const next = { x: robot.x, y: robot.y, theta: robot.theta + stepRad };
+    if (!checkCollision(next, cfg)) robot = next;
+  }, { passive: false });
+
+  canvas.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    if (uiMode !== "cones") return;
+    const cfg = getConfig();
+    const { px, py } = canvasCoords(e);
+    const hit = hitCone(px, py, cfg);
+    if (hit >= 0) {
+      cones.splice(hit, 1);
+      if (selectedCone === hit) selectedCone = -1;
+      saveCones();
+      renderConeList(cfg);
+    }
+  });
+
+  canvas.addEventListener("dblclick", (e) => {
+    if (uiMode !== "cones") return;
+    const cfg = getConfig();
+    const { px, py } = canvasCoords(e);
+    const hit = hitCone(px, py, cfg);
+    if (hit >= 0) {
+      cones[hit].color = COLOR_ORDER[(COLOR_ORDER.indexOf(cones[hit].color) + 1) % COLOR_ORDER.length];
+      saveCones();
+      renderConeList(cfg);
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Shift") shiftHeld = true;
+    keys.add(e.code);
+    if (e.code === "Space" && uiMode === "drive" && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault();
+      clawClosed = !clawClosed;
+      updateUi();
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.key === "Shift") shiftHeld = false;
+    keys.delete(e.code);
+  });
+
+  startWallEl.addEventListener("change", resetRobotToWall);
+  btnFwd.addEventListener("click", () => { reverseMode = false; updateUi(); });
+  btnRev.addEventListener("click", () => { reverseMode = true; updateUi(); });
+  btnClaw.addEventListener("click", () => { clawClosed = !clawClosed; updateUi(); });
+  btnRec.addEventListener("click", () => { if (recording) stopRecording(); else startRecording(); });
+  btnResetRoute.addEventListener("click", resetRobotToWall);
+
+  btnPlay.addEventListener("click", () => {
+    if (playing) { playing = false; updateUi(); return; }
+    if (samples.length < 2) return;
+    playing = true;
+    playIndex = 0;
+    sampleAccum = 0;
+    updateUi();
+  });
+
+  btnDownloadJson.addEventListener("click", () => {
+    const data = buildRecordingJson();
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `override-ruta-tatamis-${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toastEl.textContent = "JSON descargado (formato compatible con traducir_a_cancha.py).";
+  });
+
+  btnCopyJson.addEventListener("click", async () => {
+    const txt = JSON.stringify(buildRecordingJson());
+    try {
+      await navigator.clipboard.writeText(txt);
+      toastEl.textContent = "JSON copiado al portapapeles. Pégalo aquí o pásame el archivo descargado.";
+    } catch (_) {
+      toastEl.textContent = "Usa 'Descargar JSON' para guardar el archivo.";
+    }
+  });
+
+  document.getElementById("btnPresetOverride").addEventListener("click", () => {
+    cones = PRESET_OVERRIDE.map(c => ({ ...c }));
+    selectedCone = -1;
+    saveCones();
+    renderConeList(getConfig());
+  });
+  document.getElementById("btnClearCones").addEventListener("click", () => {
+    cones = [];
+    selectedCone = -1;
+    saveCones();
+    renderConeList(getConfig());
+  });
+  [tatamiInEl, gridNEl].forEach(el => el.addEventListener("input", () => {
+    if (!recording && samples.length === 0) resetRobotToWall();
+    renderConeList(getConfig());
+  }));
+
+  resetRobotToWall();
+  renderConeList(getConfig());
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

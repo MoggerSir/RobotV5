@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Override · Grabador de rutas</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1219;--panel:#141e2a;--border:#2a3b4e;--text:#eef4fb;--muted:#aebdd0;--mint:#94f3c2;--rose:#ff8d95;--blue:#92c7fb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#1c2b3d 0,transparent 45%),var(--bg);color:var(--text);font:15px system-ui,sans-serif}
+header,main{max-width:1250px;margin:auto}header{padding:28px 30px 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.045em;line-height:1.06}header p{margin-top:7px;color:var(--muted);line-height:1.45}.dimensions{white-space:nowrap;font:14px ui-monospace,monospace;color:var(--mint);border-bottom:1px solid #517e75;padding-bottom:7px}
+main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(306px,1fr);padding:0 30px 30px;gap:17px;align-items:start}.card{background:var(--panel);border:1px solid var(--border);border-radius:15px;overflow:hidden}aside{display:grid;gap:13px}.section{padding:17px}h2{font-size:17px;letter-spacing:-.016em}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+.board{padding:0 13px;background:#0f1823}.board .head{padding:13px 4px 0;margin-bottom:8px}.board h2{font-size:14px}.arena-label{color:var(--muted);font:12px ui-monospace,monospace}.board canvas{width:100%;max-width:720px;aspect-ratio:1;display:block;margin:auto;outline:none}.board canvas:focus-visible{outline:2px solid var(--blue);outline-offset:-4px}.board footer{padding:1px 4px 13px;display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px}.keydots{display:flex;gap:13px;align-items:center}.dot{width:9px;height:9px;background:var(--mint);border-radius:50%;display:inline-block;margin-right:5px}.dot.gray{background:#8497ac}
+button,input,select{font:inherit}button{appearance:none;border:1px solid #35495d;background:#1d2b3c;color:var(--text);border-radius:8px;padding:8px 10px;cursor:pointer;min-height:38px;font-weight:650;font-size:13px;touch-action:none}button:hover:not(:disabled){background:#2a4156}button:disabled{opacity:.46;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.primary{color:#0d211a;background:var(--mint);border-color:var(--mint)}.primary:hover:not(:disabled){background:#c0fbdb}.recording{background:var(--rose);color:#251219;border-color:var(--rose)}.recording:hover:not(:disabled){background:#ffb0b8}.actions{display:grid;grid-template-columns:1.18fr 1fr;gap:7px}.actions button{text-align:center}.muted,.status{font-size:13px;color:var(--muted);line-height:1.5}.status{margin-top:10px;min-height:20px}.mode{font:12px ui-monospace,monospace;padding:5px 7px;border-radius:5px;background:#22374a;color:var(--blue);white-space:nowrap}.mode[data-mode=rec]{color:var(--rose);background:#402331}
+.time{display:flex;justify-content:space-between;color:var(--muted);font:12px ui-monospace,monospace;margin:14px 0 1px}.time output{color:var(--text)}input[type=range]{width:100%;accent-color:var(--mint);margin:4px 0 10px}.pose{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:9px 0 12px}.number{background:#0f1823;border:1px solid #2a3b4e;border-radius:8px;padding:7px 8px;min-width:0}.number small{color:var(--muted);font-size:11px;display:block}.number output{font:clamp(12px,1.25vw,17px) ui-monospace,monospace;color:var(--mint);white-space:nowrap}.settings{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:3px 0 9px}.settings label{font-size:13px;color:var(--muted)}select{background:#0f1823;color:var(--text);border:1px solid #35495d;padding:6px;border-radius:7px;font-size:13px}
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}.pad button{min-height:39px;padding:5px 2px}.pad button[data-on=true]{background:#315771;color:#ccf9ff}.pad kbd{font-size:11px;color:var(--muted);margin-left:3px}.tips{font-size:12px;color:var(--muted);line-height:1.5}.hidden{display:none}.anchor{color:var(--blue)}
+@media(max-width:790px){header{padding:19px 16px 13px;align-items:start}main{grid-template-columns:1fr;padding:0 13px 19px}aside{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{grid-column:1/-1}.board canvas{max-width:590px}.dimensions{font-size:11px}}@media(max-width:520px){aside{grid-template-columns:1fr}header{display:block}.dimensions{display:inline-block;margin-top:8px}.board footer{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Grabador de rutas</h1><p>VEX Override · Maneja el X‑Drive y guarda la secuencia para el autónomo.</p></div>
+  <div class="dimensions">CHASIS &nbsp;17.5″ L × 18″ A</div>
+</header>
+<main>
+  <section class="card board" aria-label="Cancha de simulación">
+    <div class="head"><h2>Cancha portátil</h2><span class="arena-label">3.5664 × 3.5664 m</span></div>
+    <canvas id="field" width="720" height="720" tabindex="0" aria-label="Vista superior de la cancha. Pulsa Elegir inicio para colocar el robot."></canvas>
+    <footer><span>Origen abajo a la izquierda · +X derecha · +Y arriba</span><span class="keydots"><span><i class="dot"></i>Trayectoria</span><span><i class="dot gray"></i>Goal</span></span></footer>
+  </section>
+  <aside>
+    <section class="card section">
+      <div class="head"><h2>Recorrido</h2><span class="mode" id="mode" data-mode="idle">LISTO</span></div>
+      <div class="actions">
+        <button class="primary" id="record" type="button">● Grabar</button>
+        <button id="play" type="button" disabled>▶ Reproducir</button>
+        <button id="export" type="button" disabled>Guardar JSON</button>
+        <button id="import" type="button">Abrir JSON</button>
+      </div>
+      <input class="hidden" id="file" type="file" accept=".json,application/json">
+      <div class="time"><output id="elapsed">0.00 s</output><span id="sampleCount">0 muestras</span></div>
+      <input aria-label="Tiempo de la secuencia grabada" id="timeline" type="range" min="0" max="1" value="0" step="0.01" disabled>
+      <p class="status" id="status" role="status">Maneja libremente o inicia una grabación.</p>
+    </section>
+    <section class="card section">
+      <div class="head"><h2>Posición en cancha</h2><button type="button" id="start">Elegir inicio</button></div>
+      <div class="pose">
+        <div class="number"><small>Centro X</small><output id="x">0.000 m</output></div>
+        <div class="number"><small>Centro Y</small><output id="y">0.000 m</output></div>
+        <div class="number"><small>Rumbo</small><output id="heading">0.0°</output></div>
+      </div>
+      <p class="muted">Coloca el centro al elegir inicio. Usa Q / E para orientar antes de grabar.</p>
+    </section>
+    <section class="card section controls">
+      <div class="head"><h2>Controles del robot</h2></div>
+      <div class="settings"><label for="speed">Velocidad simulada</label><select id="speed"><option value=".30">Lenta · 0.30 m/s</option><option value=".60" selected>Normal · 0.60 m/s</option><option value=".80">Rápida · 0.80 m/s</option></select></div>
+      <div class="pad" aria-label="Dirección">
+        <button type="button" data-key="KeyQ" aria-label="Girar a la izquierda">↶ <kbd>Q</kbd></button>
+        <button type="button" data-key="KeyA" aria-label="Izquierda">← <kbd>A</kbd></button>
+        <button type="button" data-key="KeyW" aria-label="Hacia arriba">↑ <kbd>W</kbd></button>
+        <button type="button" data-key="KeyD" aria-label="Derecha">→ <kbd>D</kbd></button>
+        <button type="button" data-key="KeyE" aria-label="Girar a la derecha">↷ <kbd>E</kbd></button>
+        <button type="button" data-key="KeyS" aria-label="Hacia abajo" style="grid-column:3">↓ <kbd>S</kbd></button>
+      </div>
+      <p class="tips">WASD o flechas mueven respecto a la cancha. Q / E giran. Puedes combinar teclas. Las paredes y los goals limitan el movimiento.</p>
+    </section>
+  </aside>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const canvas = $("field");
+const ctx = canvas.getContext("2d");
+const fieldSize = 3.5664, center = fieldSize / 2;
+const length = 17.5 * .0254, width = 18 * .0254;
+const rx = length / 2, ry = width / 2, goalRadius = .0819;
+const goal = [
+  [1.1851,.5871,"red"],[2.3813,.5871,"neutral"],[.5871,1.1851,"red"],
+  [2.9793,1.1851,"neutral"],[center,center,"neutral"],[.5871,2.3813,"neutral"],
+  [2.9793,2.3813,"blue"],[1.1851,2.9793,"neutral"],[2.3813,2.9793,"blue"]
+];
+const accents = {red:"#e7697e",blue:"#60a5e8",neutral:"#8193a7"};
+const bounds = {pad:40, side:640};
+const px = (x) => bounds.pad + x * bounds.side / fieldSize;
+const py = (y) => bounds.pad + bounds.side - y * bounds.side / fieldSize;
+const sc = (m) => m * bounds.side / fieldSize;
+const clamp = (n,a,b) => Math.min(b, Math.max(a,n));
+const step = 1 / 120, sampleEvery = 6;
+const keyMap = {ArrowLeft:"KeyA",ArrowRight:"KeyD",ArrowUp:"KeyW",ArrowDown:"KeyS"};
+const controls = new Set(["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE"]);
+const keys = new Set(), pointers = new Map();
+function active(key) {
+  if (keys.has(key)) return true;
+  for (const held of pointers.values()) if (held === key) return true;
+  return false;
+}
+const storeKey = "override-trayectoria-v1";
+let robot = {x:.38,y:.43,theta:Math.PI/2};
+let samples = [], saved = [], mode = "idle", picking = false;
+let ticks = 0, cursor = 0, lastTime = 0, accumulator = 0, blocked = false;
+let uiDirty = true, frame = 0;
+
+function clear(path) {
+  const c = Math.cos(path.theta), s = Math.sin(path.theta);
+  const hx = Math.abs(c)*rx + Math.abs(s)*ry;
+  const hy = Math.abs(s)*rx + Math.abs(c)*ry;
+  if (path.x < hx || path.x > fieldSize-hx || path.y < hy || path.y > fieldSize-hy) return false;
+  return goal.every(([x,y]) => {
+    const dx=x-path.x, dy=y-path.y;
+    const ex = Math.max(Math.abs(c*dx+s*dy)-rx,0);
+    const ey = Math.max(Math.abs(-s*dx+c*dy)-ry,0);
+    return ex*ex+ey*ey > goalRadius*goalRadius;
+  });
+}
+
+function move() {
+  const dx = Number(active("KeyD"))-Number(active("KeyA"));
+  const dy = Number(active("KeyW"))-Number(active("KeyS"));
+  const turn = Number(active("KeyQ"))-Number(active("KeyE"));
+  if (!dx && !dy && !turn) { blocked = false; return; }
+  const distance = Number($("speed").value) * step / Math.max(1,Math.hypot(dx,dy));
+  const next = {x:robot.x+distance*dx,y:robot.y+distance*dy,theta:robot.theta+turn*Math.PI*.6*step};
+  blocked = !clear(next);
+  if (!blocked) robot = next;
+}
+
+function timedPose(pose,time) {
+  const q = (n,digits) => Number(n.toFixed(digits));
+  return {t_s:q(time,6),x_m:q(pose.x,6),y_m:q(pose.y,6),theta_rad:q(pose.theta,7)};
+}
+function capture() {
+  const point = timedPose(robot,ticks*step);
+  if (samples.at(-1)?.t_s !== point.t_s) samples.push(point);
+}
+function asPose(p) { return {x:p.x_m,y:p.y_m,theta:p.theta_rad}; }
+function duration() { return (mode === "rec" ? ticks*step : samples.at(-1)?.t_s) || 0; }
+function setStatus(message) { $("status").textContent = message; }
+function selectMode(next) {
+  mode = next;
+  uiDirty = true;
+}
+function persist() {
+  try { localStorage.setItem(storeKey,JSON.stringify(saved)); }
+  catch (_) { setStatus("Grabación lista. Usa Guardar JSON para conservarla."); }
+}
+function record() {
+  if (mode === "rec") {
+    capture();
+    if (samples.length > 1) {
+      saved = samples;
+      cursor = duration();
+      setStatus("Grabación guardada en esta interfaz. Exporta el JSON para compartirla.");
+      persist();
+    } else {
+      samples = saved;
+      cursor = duration();
+      setStatus("La grabación fue demasiado breve.");
+    }
+    selectMode("idle");
+    return;
+  }
+  picking = false;
+  ticks = 0;
+  cursor = 0;
+  samples = [];
+  capture();
+  selectMode("rec");
+  setStatus("Grabando posición, giro y pausas. Pulsa Detener para guardar.");
+  canvas.focus();
+}
+function seek(time) {
+  if (!samples.length) return;
+  cursor = clamp(time,0,duration());
+  let a=0,b=samples.length-1;
+  while (b-a>1) {
+    const mid = Math.floor((a+b)/2);
+    if (samples[mid].t_s <= cursor) a=mid;
+    else b=mid;
+  }
+  const start = samples[a], end = samples[b];
+  const f = a===b ? 0 : (cursor-start.t_s)/(end.t_s-start.t_s);
+  robot = {
+    x:start.x_m+(end.x_m-start.x_m)*f,
+    y:start.y_m+(end.y_m-start.y_m)*f,
+    theta:start.theta_rad+(end.theta_rad-start.theta_rad)*f
+  };
+  blocked = false;
+}
+
+function trajectory() {
+  return {
+    format:"vex-override-recording-v1",
+    field:{profile:"portable",inside_width_m:fieldSize,inside_length_m:fieldSize},
+    frame:{origin:"esquina interior inferior izquierda, vista del público",x:"+derecha",y:"+fondo",theta:"radianes, 0 = +X, positivo antihorario, ángulo continuo"},
+    robot:{drive:"x-drive",length_in:17.5,width_in:18,length_m:length,width_m:width},
+    nominal_sample_rate_hz:20,
+    duration_s:duration(),
+    samples
+  };
+}
+function download() {
+  if (!samples.length || mode === "rec") return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(trajectory(),null,2)],{type:"application/json"}));
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="override-ruta-"+new Date().toISOString().slice(0,19).replaceAll(":","-")+".json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function validSamples(points) {
+  return Array.isArray(points) && points.length >= 2 && points.length <= 100000 && points[0]?.t_s === 0 &&
+    points.every((p,i)=>p && [p.x_m,p.y_m,p.theta_rad,p.t_s].every(Number.isFinite) &&
+      p.x_m>=0 && p.x_m<=fieldSize && p.y_m>=0 && p.y_m<=fieldSize &&
+      (i===0 || p.t_s>points[i-1].t_s));
+}
+function openSamples(points) {
+  saved=samples=points;
+  selectMode("idle");
+  picking=false;
+  seek(0);
+  persist();
+}
+
+function line(a,b,color,widthPx=2) {
+  ctx.strokeStyle=color;
+  ctx.lineWidth=widthPx;
+  ctx.beginPath();ctx.moveTo(px(a[0]),py(a[1]));ctx.lineTo(px(b[0]),py(b[1]));ctx.stroke();
+}
+function disk(x,y,r,color,border) {
+  ctx.beginPath();ctx.arc(px(x),py(y),sc(r),0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+  if (border) {ctx.lineWidth=2;ctx.strokeStyle=border;ctx.stroke();}
+}
+function draw() {
+  ctx.clearRect(0,0,720,720);
+  const tile=fieldSize/6;
+  const mood=["#38434e","#3b4753","#404b56"];
+  for (let j=0;j<6;j++) for (let i=0;i<6;i++) {
+    ctx.fillStyle=mood[(i*7+j*4+i*j)%3];
+    ctx.fillRect(px(i*tile),py((j+1)*tile),sc(tile),sc(tile));
+  }
+  for (let j=1;j<6;j++) {
+    line([0,j*tile],[fieldSize,j*tile],"#23303e",1);
+    line([j*tile,0],[j*tile,fieldSize],"#23303e",1);
+  }
+  ctx.strokeStyle="#8592a1";ctx.lineWidth=7;ctx.strokeRect(36.5,36.5,647,647);
+  ctx.strokeStyle="#b3c0ce";ctx.lineWidth=1;ctx.strokeRect(32,32,656,656);
+  const d=.8648/Math.sqrt(2);
+  const diamond=[[center-d,center],[center,center+d],[center+d,center],[center,center-d]];
+  diamond.forEach((p,i)=>line(p,diamond[(i+1)%4],"#d1d8dd",2));
+  for (const [sx,sy] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
+    const x=sx>0?0:fieldSize, y=sy>0?0:fieldSize;
+    const cornerX=x+sx*.285, cornerY=y+sy*.5871;
+    const color=sx>0?accents.red:accents.blue;
+    line([x,cornerY],[cornerX,cornerY],color,2);
+    line([cornerX,cornerY],[cornerX,y],color,2);
+    const startY=y+sy*.285, endX=center-sx*d/2, endY=center-sy*d/2;
+    if (sx===sy) line([cornerX,startY],[endX,endY],"#c6cdd4",1.8);
+    else for (const off of [-.0315,.0315]) line([cornerX,startY+off],[endX,endY+off],"#c6cdd4",1.8);
+    const loaderY=y+sy*.2906;
+    ctx.fillStyle="#1a222d";
+    ctx.fillRect(px(x+sx*.051)-8,py(loaderY)-9,16,18);
+    ctx.strokeStyle=color;ctx.lineWidth=1;
+    ctx.strokeRect(px(x+sx*.051)-8,py(loaderY)-9,16,18);
+  }
+  for (const edge of [0,fieldSize]) {
+    line([center-.3301,edge],[center+.3301,edge],"#ddc26f",6);
+    line([edge,center-.3301],[edge,center+.3301],"#ddc26f",6);
+  }
+  for (const [x,y,color] of goal) {
+    disk(x,y,goalRadius,"#182331",accents[color]);
+    disk(x,y,.037,accents[color]);
+    disk(x,y,.020,"#202b36");
+  }
+  if (samples.length) {
+    ctx.beginPath();ctx.moveTo(px(samples[0].x_m),py(samples[0].y_m));
+    for (const point of samples) ctx.lineTo(px(point.x_m),py(point.y_m));
+    if (mode==="rec") ctx.lineTo(px(robot.x),py(robot.y));
+    ctx.lineJoin="round";ctx.strokeStyle="#102d28";ctx.lineWidth=6;ctx.stroke();
+    ctx.strokeStyle="#94f3c2";ctx.lineWidth=2.5;ctx.stroke();
+    disk(samples[0].x_m,samples[0].y_m,.028,"#94f3c2","#0f392e");
+  }
+  ctx.save();
+  ctx.translate(px(robot.x),py(robot.y));ctx.rotate(-robot.theta);
+  const l=sc(length), w=sc(width);
+  ctx.fillStyle=blocked?"#713b46":"#153144";
+  ctx.strokeStyle=blocked?"#ff8d95":"#93e9fa";ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.roundRect(-l/2,-w/2,l,w,6);ctx.fill();ctx.stroke();
+  for (const ix of [-1,1]) for (const iy of [-1,1]) {
+    ctx.save();ctx.translate(ix*(l/2-10),iy*(w/2-8));ctx.rotate(ix*iy*.73);
+    ctx.fillStyle="#d2ecf0"; ctx.fillRect(-10,-3.5,20,7);ctx.restore();
+  }
+  ctx.beginPath();ctx.moveTo(l/2-12,-11);ctx.lineTo(l/2+3,0);ctx.lineTo(l/2-12,11);
+  ctx.fillStyle="#c2fbff";ctx.fill();ctx.restore();
+  ctx.fillStyle="#aebed0";ctx.font="12px ui-monospace,monospace";
+  ctx.fillText("0,0",34,704);ctx.fillText("+X",665,704);ctx.fillText("+Y",12,46);
+}
+function refresh() {
+  $("x").value=robot.x.toFixed(3)+" m";
+  $("y").value=robot.y.toFixed(3)+" m";
+  const degrees=((robot.theta*180/Math.PI+180)%360+360)%360-180;
+  $("heading").value=degrees.toFixed(1)+"°";
+  $("elapsed").value=(mode==="rec"?ticks*step:cursor).toFixed(2)+" s";
+  $("sampleCount").textContent=samples.length+" muestras";
+  if (!uiDirty) return;
+  uiDirty=false;
+  $("mode").dataset.mode=mode;
+  $("mode").textContent={rec:"● GRABANDO",play:"REPRODUCIENDO",idle:picking?"ELIGE INICIO":"LISTO"}[mode];
+  $("record").textContent=mode==="rec"?"■ Detener":"● Grabar";
+  $("record").classList.toggle("recording",mode==="rec");
+  $("record").disabled=mode==="play";
+  $("play").textContent=mode==="play"?"Ⅱ Pausar":"▶ Reproducir";
+  $("play").disabled=mode==="rec"||samples.length<2;
+  $("export").disabled=mode==="rec"||samples.length<2;
+  $("import").disabled=mode==="rec";
+  $("start").disabled=mode!=="idle";
+  $("start").textContent=picking?"Cancelar":"Elegir inicio";
+  $("timeline").disabled=mode==="rec"||samples.length<2;
+  $("timeline").max=duration()||1;
+}
+function loop(now) {
+  accumulator += Math.min(.06,(now-(lastTime||now))/1000);
+  lastTime=now;
+  while (accumulator>=step) {
+    if (mode==="play") {
+      seek(cursor+step);
+      if (cursor>=duration()) {
+        selectMode("idle");
+        setStatus("Reproducción terminada.");
+      }
+    } else if (!picking) {
+      move();
+      if (mode==="rec") {
+        ticks++;
+        if (ticks%sampleEvery===0) capture();
+      }
+    }
+    accumulator-=step;
+  }
+  draw();
+  if (mode==="play") $("timeline").value=cursor;
+  if (uiDirty) $("timeline").value=cursor;
+  if (uiDirty || frame++%4===0) refresh();
+  requestAnimationFrame(loop);
+}
+
+$("record").addEventListener("click",record);
+$("play").addEventListener("click",()=>{
+  if (mode==="play") {
+    selectMode("idle");setStatus("Reproducción pausada.");
+  } else {
+    seek(cursor>=duration()?0:cursor);
+    selectMode("play");picking=false;
+    setStatus("Reproduciendo la trayectoria registrada.");
+  }
+});
+$("export").addEventListener("click",download);
+$("import").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",async ({target})=>{
+  const file=target.files[0];
+  if (!file) return;
+  try {
+    if (file.size>20*1024*1024) throw Error();
+    const data=JSON.parse(await file.text());
+    if (data.format!=="vex-override-recording-v1" || !validSamples(data.samples)) throw Error();
+    if (mode==="rec") return;
+    openSamples(data.samples);
+    setStatus("Ruta abierta. Puedes reproducirla o exportarla.");
+  } catch (_) {setStatus("El archivo no contiene una ruta de Override válida.");}
+  finally {target.value="";}
+});
+$("timeline").addEventListener("input",({target})=>{
+  if (mode==="play") selectMode("idle");
+  seek(Number(target.value));
+  refresh();
+});
+$("start").addEventListener("click",()=>{
+  picking=!picking;uiDirty=true;
+  setStatus(picking?"Haz clic en un punto libre de la cancha.":"Colocación cancelada.");
+  canvas.focus();
+});
+canvas.addEventListener("click",({clientX,clientY})=>{
+  if (!picking) return;
+  const rect=canvas.getBoundingClientRect();
+  const next={x:((clientX-rect.left)*720/rect.width-bounds.pad)*fieldSize/bounds.side,
+              y:(bounds.pad+bounds.side-(clientY-rect.top)*720/rect.height)*fieldSize/bounds.side,
+              theta:robot.theta};
+  if (!clear(next)) {setStatus("El chasis no cabe ahí. Elige otro punto.");return;}
+  robot=next;picking=false;uiDirty=true;
+  setStatus("Inicio colocado. Presiona Grabar cuando estés listo.");
+});
+window.addEventListener("keydown",(e)=>{
+  if (e.code==="Escape"&&picking) {
+    picking=false;uiDirty=true;setStatus("Colocación cancelada.");return;
+  }
+  const key=keyMap[e.code]||e.code;
+  if (!controls.has(key)||e.altKey||e.ctrlKey||e.metaKey||e.target.matches?.("input,select")) return;
+  e.preventDefault();keys.add(key);
+});
+window.addEventListener("keyup",(e)=>keys.delete(keyMap[e.code]||e.code));
+window.addEventListener("blur",()=>{
+  keys.clear();pointers.clear();
+  document.querySelectorAll("[data-key]").forEach(btn=>delete btn.dataset.on);
+});
+document.querySelectorAll("[data-key]").forEach(btn=>{
+  const key=btn.dataset.key;
+  btn.addEventListener("pointerdown",e=>{
+    btn.setPointerCapture(e.pointerId);pointers.set(e.pointerId,key);btn.dataset.on="true";
+  });
+  for (const event of ["pointerup","pointercancel","lostpointercapture"]) btn.addEventListener(event,e=>{
+    pointers.delete(e.pointerId);if (!active(key)) delete btn.dataset.on;
+  });
+});
+try {
+  const stored=JSON.parse(localStorage.getItem(storeKey));
+  if (validSamples(stored)) {openSamples(stored);setStatus("Se recuperó el recorrido guardado.");}
+} catch (_) { /* La grabación y el archivo funcionan sin almacenamiento local. */ }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
